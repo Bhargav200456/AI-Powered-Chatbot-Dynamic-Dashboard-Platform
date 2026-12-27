@@ -1,0 +1,15 @@
+{
+  "scripts": {
+    "setup": "npm install && npm install --prefix backend_services/nodejs && npm install --prefix chatbot/frontend",
+    "start": "concurrently -c auto -n node,flask,fastapi,chat,dash,web npm:node npm:flask npm:fastapi npm:chat npm:dash npm:web",
+    "node": "cd backend_services/nodejs && node src/server.js",
+    "flask": "cd backend_services/flask && ..\\..\\.venv\\Scripts\\python app.py",
+    "fastapi": "cd backend_services/fastapi && ..\\..\\.venv\\Scripts\\python -m uvicorn main:app --port 5002",
+    "chat": ".venv\\Scripts\\python -m uvicorn chatbot.backend.main:app --port 8000",
+    "dash": ".venv\\Scripts\\python -m uvicorn dashboard.backend.main:app --port 8001",
+    "web": "npm --prefix chatbot/frontend run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}

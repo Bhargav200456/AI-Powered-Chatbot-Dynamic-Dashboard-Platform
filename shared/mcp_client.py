@@ -1,22 +1,39 @@
-
+import json
 import sys
-from pathlib import Path
+from contextlib import asynccontextmanager
+
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-MCP_SERVER_PATH = ROOT_DIR / "mcp_server" / "server.py"
+from shared.config import ROOT_DIR
+
+SERVER_NAME = "backend_services"
 
 
-async def get_mcp_tools():
-    client = MultiServerMCPClient(
+def _client() -> MultiServerMCPClient:
+    return MultiServerMCPClient(
         {
-            "backend_services": {
+            SERVER_NAME: {
                 "command": sys.executable,
-                "args": [str(MCP_SERVER_PATH)],
-                "transport": "stdio"
+                "args": [str(ROOT_DIR / "mcp_server" / "server.py")],
+                "transport": "stdio",
             }
         }
     )
 
-    tools = await client.get_tools()
-    return tools
+
+@asynccontextmanager
+async def mcp_session():
+    """One MCP server process, reused for every tool call inside the block."""
+    async with _client().session(SERVER_NAME) as session:
+        yield session
+
+
+async def call_tool(session, name: str, arguments: dict | None = None) -> dict:
+    """Call an MCP tool directly (without the LLM) and return its JSON result."""
+    result = await session.call_tool(name, arguments or {})
+    text = result.content[0].text if result.content else "{}"
+
+    if result.isError:
+        return {"error": text}
+
+    return json.loads(text)
